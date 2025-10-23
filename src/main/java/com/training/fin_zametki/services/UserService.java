@@ -5,12 +5,10 @@ import com.training.fin_zametki.models.dto.auth.AuthResponse;
 import com.training.fin_zametki.models.dto.auth.LoginRequest;
 import com.training.fin_zametki.models.dto.auth.RegisterRequest;
 import com.training.fin_zametki.models.dto.user.UpdateUserRequest;
-import com.training.fin_zametki.models.dto.user.UserDTO;
 import com.training.fin_zametki.repositories.UserRepository;
-import com.training.fin_zametki.security.JwtTokenProvider;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,20 +19,25 @@ import java.util.List;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final JwtTokenProvider jwtTokenProvider;
+    //private final JwtTokenProvider jwtTokenProvider;
 
 
-    @Autowired
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtTokenProvider jwtTokenProvider) {
-        this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.jwtTokenProvider = jwtTokenProvider;
+//    @Autowired
+//    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtTokenProvider jwtTokenProvider) {
+//        this.userRepository = userRepository;
+//        this.passwordEncoder = passwordEncoder;
+//        this.jwtTokenProvider = jwtTokenProvider;
+//
+//    }
 
-    }
+
+
+
 
     public List<User> findAll() {
         return this.userRepository.findAll();
@@ -54,23 +57,23 @@ public class UserService {
         return userRepository.save(user);
     }
 
-    public AuthResponse login(LoginRequest loginRequest) {
-
-        User user = userRepository.findByEmail(loginRequest.getEmail())
-                .orElseThrow(() -> new RuntimeException("Invalid email or password"));
-
-        if (!passwordEncoder.matches(loginRequest.getPassword(), user.getPasswordHash())) {
-            throw new RuntimeException("Invalid password");
-        }
-        String token = jwtTokenProvider.generateToken(
-                new org.springframework.security.core.userdetails.User(
-                        user.getEmail(),
-                        user.getPasswordHash(),
-                        new ArrayList<>()
-                )
-        );
-        return new AuthResponse(token);
-    }
+//    public AuthResponse login(LoginRequest loginRequest) {
+//
+//        User user = userRepository.findByEmail(loginRequest.getEmail())
+//                .orElseThrow(() -> new RuntimeException("Invalid email or password"));
+//
+//        if (!passwordEncoder.matches(loginRequest.getPassword(), user.getPasswordHash())) {
+//            throw new RuntimeException("Invalid password");
+//        }
+//        String token = jwtTokenProvider.generateToken(
+//                new org.springframework.security.core.userdetails.User(
+//                        user.getEmail(),
+//                        user.getPasswordHash(),
+//                        new ArrayList<>()
+//                )
+//        );
+//        return new AuthResponse(token);
+//    }
 
 
     public User getCurrentUser(Authentication authentication) {
