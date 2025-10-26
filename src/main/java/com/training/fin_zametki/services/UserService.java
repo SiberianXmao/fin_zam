@@ -4,26 +4,37 @@ import com.training.fin_zametki.models.User;
 import com.training.fin_zametki.models.dto.auth.AuthResponse;
 import com.training.fin_zametki.models.dto.auth.LoginRequest;
 import com.training.fin_zametki.models.dto.auth.RegisterRequest;
+import com.training.fin_zametki.models.dto.security.JwtAuthenticationDto;
+import com.training.fin_zametki.models.dto.security.RefreshTokenDto;
+import com.training.fin_zametki.models.dto.security.UserCredentialsDto;
 import com.training.fin_zametki.models.dto.user.UpdateUserRequest;
+import com.training.fin_zametki.models.dto.user.UserDTO;
 import com.training.fin_zametki.repositories.UserRepository;
+import com.training.fin_zametki.security.JwtService;
+import com.training.fin_zametki.services.impl.UserServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.crossstore.ChangeSetPersister;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.naming.AuthenticationException;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @Transactional(readOnly = true)
 @RequiredArgsConstructor
-public class UserService {
+public class UserService implements UserServiceImpl {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
     //private final JwtTokenProvider jwtTokenProvider;
 
 
@@ -83,6 +94,7 @@ public class UserService {
 
     }
 
+
     public User updateUser(Authentication authentication, UpdateUserRequest updateUserRequest) {
 
         User user = getCurrentUser(authentication);
@@ -103,4 +115,84 @@ public class UserService {
     }
 
 
+    @Override
+    public JwtAuthenticationDto singIn(UserCredentialsDto userCredentialsDto) throws AuthenticationException {
+        User user = findByCredentials(userCredentialsDto);
+        return jwtService.generateAuthToken(user.getEmail());
+
+    }
+
+    private User findByCredentials(UserCredentialsDto userCredentialsDto) throws AuthenticationException {
+        Optional<User> optionalUser = userRepository.findByEmail(userCredentialsDto.getEmail());
+        if(optionalUser.isPresent()) {
+            User user = optionalUser.get();
+            if(passwordEncoder.matches(userCredentialsDto.getPassword(), user.getPasswordHash())) {
+                return user;
+            }
+
+        }
+        throw new AuthenticationException("Email or password is not correct");
+    }
+
+    @Override
+    public JwtAuthenticationDto refreshToken(RefreshTokenDto refreshTokenDto) throws Exception {
+        String refreshToken = refreshTokenDto.getRefreshToken();
+        if (refreshToken != null && jwtService.validateJwtToken(refreshToken)) {
+            User user = findByEmail(jwtService.getEmailFromJwtToken(refreshToken));
+            return jwtService.refreshBaseToken(user.getEmail(), refreshToken);
+        }
+        throw new AuthenticationException("Invalid refresh token");
+    }
+
+    private User findByEmail(String emailFromJwtToken) throws Exception{
+        return userRepository.findByEmail(emailFromJwtToken)
+                .orElseThrow(() -> new Exception(String.format("User with email %s not found", emailFromJwtToken)));
+
+    }
+
+    @Override
+    @Transactional
+    public UserDTO getUserByEmail(String email) throws ChangeSetPersister.NotFoundException {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(ChangeSetPersister.NotFoundException::new);
+        return toDto(user);
+    }
+
+
+    @Override
+    public UserDTO getUserById(int id) throws ChangeSetPersister.NotFoundException {
+        User user = userRepository.findById(id)
+                .orElseThrow(ChangeSetPersister.NotFoundException::new);
+        return toDto(user);
+    }
+
+    @Override
+    public String addUser(UserDTO userDTO,String rawPassword) {
+        User user = toEntity(userDTO);
+        user.setPasswordHash(passwordEncoder.encode(rawPassword));
+        user.setCreatedAt(new Timestamp(System.currentTimeMillis()));
+        userRepository.save(user);
+        return "User added";
+    }
+
+    private UserDTO toDto(User user) {
+        if (user == null) return null;
+
+        UserDTO dto = new UserDTO();
+        dto.setId(user.getId());
+        dto.setUsername(user.getFullName()); // fullName → username
+        dto.setEmail(user.getEmail());
+        return dto;
+    }
+
+    private User toEntity(UserDTO dto) {
+        if (dto == null) return null;
+
+        User user = new User();
+        user.setId(dto.getId());
+        user.setFullName(dto.getUsername()); // username → fullName
+        user.setEmail(dto.getEmail());
+        // passwordHash и createdAt оставляем пустыми или заполняем при добавлении
+        return user;
+    }
 }
