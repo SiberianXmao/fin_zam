@@ -7,42 +7,44 @@ import jakarta.validation.constraints.NotNull;
 import lombok.*;
 
 import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "person")
-@Data
-@Builder
+@Table(name = "users")
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 public class User {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
-    private int id;
+    private Long id;
 
-    @Column(name = "full_name")
-    @NotEmpty
-    private String fullName;
+    @Column(name = "username", nullable = false, unique = true, length = 100)
+    private String username;
 
-    @Column(name = "email",unique = true)
-    @NotEmpty
-    @Email
+    @Column(name = "email", nullable = false, unique = true, length = 255)
     private String email;
 
-    @Column(name = "password_hash")
-    @NotEmpty
-    private String passwordHash;
+    @Column(name = "password", nullable = false, length = 255)
+    private String password;
 
-    @Column(name = "created_at")
-    @NotEmpty
-    private Timestamp createdAt;
-
-    @OneToMany(mappedBy = "user")
-    private List<Transaction> transactions = new ArrayList<>();
+    @Column(name = "currency", length = 10)
+    private String currency = "RUB";
 
 
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt = LocalDateTime.now();
 
+    // Связи
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Category> categories;
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Transaction> transactions;
 }

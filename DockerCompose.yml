@@ -1,0 +1,46 @@
+version: "3.8"
+
+services:
+  postgres-keycloak:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-keycloakpass}
+    ports:
+      - "5555:5432"
+    volumes:
+      - postgres_keycloak_data:/var/lib/postgresql/data
+    networks:
+      - keycloak-network
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:latest
+    restart: unless-stopped
+    environment:
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_DB: postgres
+      KC_DB_URL_HOST: postgres-keycloak
+      KC_DB_USERNAME: ${POSTGRES_USER:-keycloak}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:-keycloakpass}
+      KC_HTTP_PORT: 8943
+    command: start-dev
+    depends_on:
+      - postgres-keycloak
+    ports:
+      - "8943:8943"
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+    networks:
+      - keycloak-network
+
+volumes:
+  postgres_data:
+  postgres_keycloak_data:
+  keycloak_data:
+
+networks:
+  keycloak-network:
+    driver: bridge

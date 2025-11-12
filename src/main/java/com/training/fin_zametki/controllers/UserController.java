@@ -1,61 +1,56 @@
 package com.training.fin_zametki.controllers;
 
 
-import com.training.fin_zametki.models.User;
-import com.training.fin_zametki.models.dto.auth.AuthResponse;
-import com.training.fin_zametki.models.dto.auth.LoginRequest;
-import com.training.fin_zametki.models.dto.auth.RegisterRequest;
-import com.training.fin_zametki.models.dto.user.UpdateUserRequest;
+import com.training.fin_zametki.models.dto.user.UserRequest;
+import com.training.fin_zametki.models.dto.user.UserResponse;
 import com.training.fin_zametki.services.UserService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/users")
+@Validated
 public class UserController {
 
     private final UserService userService;
 
-    //регистрация
-    @PostMapping("/register")
-    public ResponseEntity<User> registerUser(@RequestBody RegisterRequest registerRequest) {
-
-        return ResponseEntity.ok(userService.register(registerRequest));
+    @GetMapping
+    public ResponseEntity<List<UserResponse>> getAllUsers() {
+        List<UserResponse> userResponses = userService.findAllUsers();
+        return ResponseEntity.ok(userResponses);
     }
 
-    // логин
-    @PostMapping("/login")
-    public ResponseEntity<AuthResponse> loginUser(@RequestBody LoginRequest loginRequest) {
-        return ResponseEntity.ok(userService.login(loginRequest));
+    @GetMapping("{id}")
+    public ResponseEntity<UserResponse> getUserById(@PathVariable Long id) {
+        UserResponse user = userService.getUserById(id);
+        return ResponseEntity.ok(user);
     }
 
-    //данные текущего пользователя
-    @GetMapping("/me")
-    public ResponseEntity<User> getCurrentUser(Authentication authentication) {
-        // userId = достать из принципал ( или токен )
-        return ResponseEntity.ok(userService.getCurrentUser(authentication));
+    @PostMapping
+    public ResponseEntity<UserResponse> createUser(@Valid @RequestBody UserRequest userRequest) {
+        UserResponse createdUser = userService.createUser(userRequest);
+        return ResponseEntity.status(HttpStatus.CREATED).body(createdUser);
     }
 
-    // обновление
-    @PutMapping("/update")
-    public ResponseEntity<User> updateCurrentUser(
-            @RequestBody UpdateUserRequest request,
-            Authentication authentication
-            ) {
-        return ResponseEntity.ok(userService.updateUser(authentication,request));
-
+    @PutMapping("/{id}")
+    public ResponseEntity<UserResponse> updateUserById(@PathVariable Long id,@Valid @RequestBody UserRequest userRequest) {
+        UserResponse updatedUser = userService.updateUser(id, userRequest);
+        return ResponseEntity.ok(updatedUser);
     }
-    // удаление
-    @DeleteMapping("/delete")
-    public ResponseEntity<Void> deleteCurrentUser(Authentication authentication) {
-        userService.deleteUser(authentication);
+
+    @DeleteMapping("{id}")
+    public ResponseEntity<Void> deleteUserById(@PathVariable Long id) {
+        userService.deleteUser(id);
         return ResponseEntity.noContent().build();
     }
-
 
 
 
